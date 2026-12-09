@@ -1,7 +1,18 @@
 import { locateIssues } from './lib/locate.js';
 import { findHalfWidthPunctuation } from './lib/punctuation.js';
 import { detectLanguage, findEnglishPunctuationIssues } from './lib/englishRules.js';
-import { DEFAULT_API_KEY } from './config.js';
+
+let defaultApiKey = '';
+const configReady = import('./config.js')
+  .then((m) => {
+    if (typeof m?.DEFAULT_API_KEY === 'string') {
+      defaultApiKey = m.DEFAULT_API_KEY.trim();
+      updateApiKeyStatusUI();
+    }
+  })
+  .catch(() => {});
+
+const IS_STATIC_HOST = /(?:^|\.)(?:github\.io|netlify\.app|pages\.dev)$/i.test(location.hostname);
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -36,12 +47,12 @@ const state = {
   currentLang: 'zh', // 'zh' | 'en' (目前檢測或選取的語言)
 };
 
-// ---------- API Key 管理（純靜態空間如 Netlify Drop 使用） ----------
+// ---------- API Key 管理（GitHub Pages / Netlify 等純靜態空間使用） ----------
 const API_KEY_STORAGE_KEY = 'gemini_api_key';
 const getSavedApiKey = () => {
   const custom = localStorage.getItem(API_KEY_STORAGE_KEY);
   if (custom !== null && custom.trim() !== '') return custom.trim();
-  return (typeof DEFAULT_API_KEY === 'string' ? DEFAULT_API_KEY.trim() : '');
+  return defaultApiKey;
 };
 const setSavedApiKey = (k) => {
   if (k) localStorage.setItem(API_KEY_STORAGE_KEY, k);
@@ -210,9 +221,10 @@ async function callGeminiApiDirect(apiKey, model, payload) {
 }
 
 async function clientSideCheckEssay(text, requestedLang = 'auto') {
+  await configReady;
   let key = getSavedApiKey();
   if (!key) {
-    key = await promptApiKey('📌 偵測到您使用 Netlify Drop 純靜態託管（無後端伺服器），請輸入一次您的 Google Gemini API Key 即可啟用批改：');
+    key = await promptApiKey('📌 首次在純靜態網站（如 GitHub Pages）使用，請輸入一次您的 Google Gemini API Key（僅存於您的裝置瀏覽器，之後無需重填）：');
     if (!key) throw new Error('請先設定 Google Gemini API Key 以啟用批改功能。');
   }
 
@@ -295,9 +307,10 @@ async function clientSideCheckEssay(text, requestedLang = 'auto') {
 }
 
 async function clientSideOcr(dataUrl, mimeType) {
+  await configReady;
   let key = getSavedApiKey();
   if (!key) {
-    key = await promptApiKey('📌 偵測到您使用 Netlify Drop 純靜態託管（無後端伺服器），請輸入一次您的 Google Gemini API Key 即可啟用照片辨識：');
+    key = await promptApiKey('📌 首次在純靜態網站（如 GitHub Pages）使用，請輸入一次您的 Google Gemini API Key（僅存於您的裝置瀏覽器，之後無需重填）：');
     if (!key) throw new Error('請先設定 Google Gemini API Key 以啟用圖片辨識功能。');
   }
 
@@ -432,19 +445,21 @@ async function handleImageFiles(fileList) {
       const { dataUrl, mimeType } = await optimizeImage(file);
       let data = null;
       let backendAvailable = false;
-      try {
-        const res = await fetch('/api/ocr', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: dataUrl, mimeType }),
-        });
-        const contentType = res.headers.get('content-type') || '';
-        if (res.ok && contentType.includes('application/json')) {
-          data = await res.json();
-          backendAvailable = true;
+      if (!IS_STATIC_HOST) {
+        try {
+          const res = await fetch('/api/ocr', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: dataUrl, mimeType }),
+          });
+          const contentType = res.headers.get('content-type') || '';
+          if (res.ok && contentType.includes('application/json')) {
+            data = await res.json();
+            backendAvailable = true;
+          }
+        } catch (netErr) {
+          console.log('後端 OCR 伺服器未啟用或離線，切換至純前端模式', netErr);
         }
-      } catch (netErr) {
-        console.log('後端 OCR 伺服器未啟用或離線，切換至純前端模式', netErr);
       }
 
       if (!backendAvailable) {
@@ -579,19 +594,21 @@ async function check() {
     const t0 = performance.now();
     let data = null;
     let backendAvailable = false;
-    try {
-      const res = await fetch('/api/check', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, lang: state.langMode }),
-      });
-      const contentType = res.headers.get('content-type') || '';
-      if (res.ok && contentType.includes('application/json')) {
-        data = await res.json();
-        backendAvailable = true;
+    if (!IS_STATIC_HOST) {
+      try {
+        const res = await fetch('/api/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, lang: state.langMode }),
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('application/json')) {
+          data = await res.json();
+          backendAvailable = true;
+        }
+      } catch (netErr) {
+        console.log('後端批改伺服器未啟用或離線，切換至純前端模式', netErr);
       }
-    } catch (netErr) {
-      console.log('後端批改伺服器未啟用或離線，切換至純前端模式', netErr);
     }
 
     if (!backendAvailable) {

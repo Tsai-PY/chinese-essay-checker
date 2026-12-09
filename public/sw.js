@@ -1,11 +1,10 @@
-const CACHE_NAME = 'essay-checker-pwa-v1';
+const CACHE_NAME = 'essay-checker-pwa-v2';
 
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
-  './config.js',
   './lib/locate.js',
   './lib/punctuation.js',
   './lib/englishRules.js',
