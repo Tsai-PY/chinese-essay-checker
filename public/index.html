@@ -2,8 +2,18 @@
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>國文作文批改小幫手</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>國語文／英文作文批改小幫手</title>
+  <meta name="description" content="AI 國語文與英文作文批改、拍照辨識、修正建議與 Word 報告匯出工具" />
+  <meta name="theme-color" content="#f6f3ee" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="作文批改" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>" />
   <link rel="stylesheet" href="style.css" />
   <script type="module" src="app.js"></script>
@@ -28,7 +38,7 @@
           <label for="image-input" class="btn small primary-outline ocr-btn" title="用手機拍照或選取作文照片（支援中英文手寫與印刷）">
             📷 拍照／上傳圖片辨識
           </label>
-          <input type="file" id="image-input" accept="image/*" capture="environment" hidden multiple />
+          <input type="file" id="image-input" accept="image/*" hidden multiple />
         </div>
       </div>
 
@@ -117,6 +127,14 @@
   </main>
 
   <div id="toast" class="toast" role="status" hidden></div>
+
+  <!-- iOS / iPadOS Safari「加入主畫面」引導列（僅在非獨立 App 模式時顯示） -->
+  <div id="ios-install-banner" class="ios-install-banner" hidden>
+    <div class="ios-install-text">
+      <strong>📲 安裝成 iOS App：</strong>點選 Safari 工具列的「分享」圖示，再選「<strong>加入主畫面</strong>」即可全螢幕使用。
+    </div>
+    <button type="button" id="btn-dismiss-ios-banner" class="ios-install-close" aria-label="關閉提示">✕</button>
+  </div>
 
   <!-- 另存檔案對話框 -->
   <dialog id="download-dialog" class="dialog">

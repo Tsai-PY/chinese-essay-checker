@@ -1188,3 +1188,32 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (t.hidden = true), 2200);
 }
+
+// ---------- PWA Service Worker 註冊與 iOS 安裝引導 ----------
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
+      console.warn('Service Worker 註冊略過：', err);
+    });
+  });
+}
+
+(function initIosInstallBanner() {
+  const banner = $('#ios-install-banner');
+  const dismissBtn = $('#btn-dismiss-ios-banner');
+  if (!banner || !dismissBtn) return;
+
+  const ua = navigator.userAgent || '';
+  const isIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const dismissed = localStorage.getItem('ios-install-banner-dismissed') === '1';
+
+  if (isIos && !isStandalone && !dismissed) {
+    banner.hidden = false;
+  }
+
+  dismissBtn.addEventListener('click', () => {
+    banner.hidden = true;
+    localStorage.setItem('ios-install-banner-dismissed', '1');
+  });
+})();
