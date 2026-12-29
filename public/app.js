@@ -79,12 +79,37 @@ function updateApiKeyStatusUI() {
 
 const apiKeyDialog = $('#api-key-dialog');
 const inputApiKey = $('#input-api-key');
+const apiKeyError = $('#api-key-error');
 let apiKeyResolver = null;
+
+function setApiKeyError(msg) {
+  if (!apiKeyError) return;
+  apiKeyError.textContent = msg;
+  apiKeyError.hidden = !msg;
+}
+
+// Safari 等未支援 closedby="any" 瀏覽器的背景點擊關閉降級支援
+function enableDialogLightDismiss(dialogEl) {
+  if (!dialogEl || 'closedBy' in HTMLDialogElement.prototype) return;
+  dialogEl.addEventListener('click', (event) => {
+    if (event.target !== dialogEl) return;
+    const rect = dialogEl.getBoundingClientRect();
+    const isInside =
+      rect.top <= event.clientY &&
+      event.clientY <= rect.top + rect.height &&
+      rect.left <= event.clientX &&
+      event.clientX <= rect.left + rect.width;
+    if (!isInside) dialogEl.close();
+  });
+}
+
+enableDialogLightDismiss(apiKeyDialog);
 
 function promptApiKey(tip = '') {
   $('#loading').hidden = true;
   if ($('#ocr-status')) $('#ocr-status').hidden = true;
-  $('#btn-check').disabled = false;
+  setCheckDisabled(false);
+  setApiKeyError('');
   return new Promise((resolve) => {
     apiKeyResolver = resolve;
     inputApiKey.value = getSavedApiKey();
@@ -106,35 +131,44 @@ function promptApiKey(tip = '') {
   });
 }
 
+apiKeyDialog?.addEventListener('close', () => {
+  setApiKeyError('');
+  if (apiKeyResolver) {
+    apiKeyResolver('');
+    apiKeyResolver = null;
+  }
+});
+
 $('#btn-open-api-key')?.addEventListener('click', () => {
+  setApiKeyError('');
   inputApiKey.value = getSavedApiKey();
   apiKeyDialog?.showModal();
 });
 $('#btn-close-api-dialog')?.addEventListener('click', () => {
   apiKeyDialog?.close();
-  if (apiKeyResolver) { apiKeyResolver(''); apiKeyResolver = null; }
-});
-$('#btn-cancel-api-key')?.addEventListener('click', () => {
-  apiKeyDialog?.close();
-  if (apiKeyResolver) { apiKeyResolver(''); apiKeyResolver = null; }
 });
 $('#btn-clear-api-key')?.addEventListener('click', () => {
   setSavedApiKey('');
   inputApiKey.value = '';
+  setApiKeyError('');
   apiKeyDialog?.close();
-  if (apiKeyResolver) { apiKeyResolver(''); apiKeyResolver = null; }
   toast('已清除 API Key');
 });
+inputApiKey?.addEventListener('input', () => setApiKeyError(''));
 $('#api-key-form')?.addEventListener('submit', (e) => {
   e.preventDefault();
   const val = inputApiKey.value.trim();
   if (val) {
+    setApiKeyError('');
     setSavedApiKey(val);
+    const resolver = apiKeyResolver;
+    apiKeyResolver = null;
     apiKeyDialog?.close();
     toast('✅ API Key 儲存成功！');
-    if (apiKeyResolver) { apiKeyResolver(val); apiKeyResolver = null; }
+    if (resolver) resolver(val);
   } else {
-    alert('請輸入有效的 API Key');
+    setApiKeyError('請輸入有效的 Google Gemini API Key。');
+    inputApiKey.focus();
   }
 });
 updateApiKeyStatusUI();
@@ -433,7 +467,7 @@ async function handleImageFiles(fileList) {
 
   showError('');
   ocrStatus.hidden = false;
-  $('#btn-check').disabled = true;
+  setCheckDisabled(true);
 
   try {
     let combinedNewText = '';
@@ -486,7 +520,7 @@ async function handleImageFiles(fileList) {
     showError('影像辨識失敗：' + (err.message || String(err)));
   } finally {
     ocrStatus.hidden = true;
-    $('#btn-check').disabled = false;
+    setCheckDisabled(false);
     imageInput.value = '';
   }
 }
@@ -563,7 +597,22 @@ $('#btn-clear').addEventListener('click', () => {
   essay.dispatchEvent(new Event('input'));
   essay.focus();
 });
+function setCheckDisabled(disabled) {
+  $('#btn-check').disabled = disabled;
+  const mobileCheck = $('#btn-mobile-check');
+  if (mobileCheck) mobileCheck.disabled = disabled;
+}
+
 $('#btn-check').addEventListener('click', check);
+$('#btn-mobile-check')?.addEventListener('click', check);
+$('#btn-mobile-sample')?.addEventListener('click', () => $('#btn-sample').click());
+$('#btn-mobile-copy')?.addEventListener('click', () => $('#btn-copy').click());
+$('.ocr-btn')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    imageInput.click();
+  }
+});
 $('#btn-back').addEventListener('click', () => {
   // 返回時把已採用的修正帶回輸入框，方便繼續修改
   essay.value = correctedText();
@@ -574,6 +623,10 @@ $('#btn-back').addEventListener('click', () => {
 function showView(name) {
   $('#input-view').hidden = name !== 'input';
   $('#result-view').hidden = name !== 'result';
+  const mobileInput = $('#mobile-bar-input');
+  const mobileResult = $('#mobile-bar-result');
+  if (mobileInput) mobileInput.hidden = name !== 'input';
+  if (mobileResult) mobileResult.hidden = name !== 'result';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -589,7 +642,7 @@ async function check() {
   if (!text) return showError('請先輸入作文內容。');
 
   $('#loading').hidden = false;
-  $('#btn-check').disabled = true;
+  setCheckDisabled(true);
   try {
     const t0 = performance.now();
     let data = null;
@@ -647,7 +700,7 @@ async function check() {
     showError(err.message || String(err));
   } finally {
     $('#loading').hidden = true;
-    $('#btn-check').disabled = false;
+    setCheckDisabled(false);
   }
 }
 
@@ -719,14 +772,15 @@ $('#btn-print').addEventListener('click', () => {
 
 // 另存檔案對話框控制
 const downloadDialog = $('#download-dialog');
+enableDialogLightDismiss(downloadDialog);
 $('#btn-download').addEventListener('click', () => {
   downloadDialog.showModal();
 });
 $('#btn-close-dialog').addEventListener('click', () => {
   downloadDialog.close();
 });
-downloadDialog.addEventListener('click', (e) => {
-  if (e.target === downloadDialog) downloadDialog.close();
+$('#btn-cancel-download')?.addEventListener('click', () => {
+  downloadDialog.close();
 });
 
 function escapeHtml(str) {

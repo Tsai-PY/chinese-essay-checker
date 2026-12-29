@@ -19,53 +19,81 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
+  <!-- 固定頂欄（高度 ≤ 64px） -->
   <header class="site-header">
-    <div class="header-top-actions">
-      <button type="button" id="btn-open-api-key" class="btn-api-key" title="設定 Google Gemini API Key（純靜態空間如 Netlify Drop 必備）">
-        ⚙️ <span id="api-key-status-text">設定 API Key</span>
-      </button>
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">📝</span>
+        <div class="brand-text">
+          <h1>國語文／英文作文批改小幫手</h1>
+          <p class="site-subtitle">
+            自動標示<span class="tag punctuation">標點／空格</span><span class="tag typo">錯別字／拼字</span><span class="tag usage">文法用詞</span>並提供修正建議
+          </p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-open-api-key" class="btn-api-key" title="設定 Google Gemini API Key">
+          <span aria-hidden="true">⚙️</span>
+          <span id="api-key-status-text">設定 API Key</span>
+        </button>
+      </div>
     </div>
-    <h1>📝 國語文／英文作文批改小幫手</h1>
-    <p>貼上作文，自動標示<span class="tag punctuation">標點符號/空格</span><span class="tag typo">錯別字/拼字</span><span class="tag usage">文法用詞</span>並提供修正建議</p>
   </header>
 
   <main>
-    <!-- 輸入區 -->
-    <section id="input-view" class="card">
-      <div class="section-head">
-        <label for="essay" class="section-title">作文內容</label>
-        <div class="ocr-controls">
-          <label for="image-input" class="btn small primary-outline ocr-btn" title="用手機拍照或選取作文照片（支援中英文手寫與印刷）">
-            📷 拍照／上傳圖片辨識
+    <!-- 輸入區：手機單欄、iPad 雙欄（主編輯＋側邊工具）、筆電寬版多欄 -->
+    <section id="input-view" class="input-layout">
+      <div class="card editor-card">
+        <div class="section-head">
+          <label for="essay" class="section-title">作文內容</label>
+          <span id="char-count" class="muted char-count">0 字</span>
+        </div>
+
+        <div id="ocr-status" class="ocr-status" hidden>
+          <span class="mini-spinner"></span>
+          <span id="ocr-status-text">AI 正在辨識作文影像中的文字，請稍候……</span>
+        </div>
+
+        <textarea id="essay" placeholder="請在此貼上或輸入國文或英文作文，或使用「📷 拍照／上傳圖片辨識」（筆電可直接拖曳照片或按 Ctrl+V 貼上截圖）……" spellcheck="false"></textarea>
+
+        <p id="error" class="error" role="alert" hidden></p>
+
+        <div class="toolbar editor-toolbar">
+          <button type="button" id="btn-sample" class="btn ghost">載入範例</button>
+          <button type="button" id="btn-clear" class="btn ghost">清除</button>
+          <div class="spacer"></div>
+          <button type="button" id="btn-check" class="btn primary primary-cta">開始批改</button>
+        </div>
+      </div>
+
+      <aside class="card tools-sidebar" aria-label="批改設定與影像辨識">
+        <div class="tool-block">
+          <h2 class="tool-title">🌐 批改語系</h2>
+          <div class="lang-selector" id="lang-selector" role="group" aria-label="選擇批改語系">
+            <button type="button" class="lang-btn active" data-lang="auto" title="依作文內容自動判定中英文">自動偵測</button>
+            <button type="button" class="lang-btn" data-lang="zh" title="國語文作文標準批改">國文作文</button>
+            <button type="button" class="lang-btn" data-lang="en" title="英文作文語法、拼字與標點批改">英文作文</button>
+          </div>
+        </div>
+
+        <div class="tool-block">
+          <h2 class="tool-title">📷 拍照／上傳圖片辨識</h2>
+          <p class="tool-desc">支援中英文手寫稿與印刷體照片，自動轉成文字填入左側。</p>
+          <label for="image-input" class="btn primary-outline ocr-btn full-width" role="button" tabindex="0" title="用手機拍照或選取作文照片（支援中英文手寫與印刷）">
+            📷 拍照或選取照片
           </label>
           <input type="file" id="image-input" accept="image/*" hidden multiple />
         </div>
-      </div>
 
-      <div class="lang-bar">
-        <span class="lang-label">🌐 批改語系：</span>
-        <div class="lang-selector" id="lang-selector">
-          <button type="button" class="lang-btn active" data-lang="auto" title="依作文內容自動判定中英文">自動偵測</button>
-          <button type="button" class="lang-btn" data-lang="zh" title="國語文作文標準批改">國文作文</button>
-          <button type="button" class="lang-btn" data-lang="en" title="英文作文語法、拼字與標點批改">英文作文 (English)</button>
+        <div class="tool-block legend-block">
+          <h2 class="tool-title">🎨 批改標記說明</h2>
+          <ul class="legend-list">
+            <li><span class="tag punctuation">標點／空格</span> 漏標點、全半形、連句</li>
+            <li><span class="tag typo">錯別字／拼字</span> 同音錯字、英文拼字大小寫</li>
+            <li><span class="tag usage">文法用詞</span> 語病、時態、搭配詞建議</li>
+          </ul>
         </div>
-      </div>
-
-      <div id="ocr-status" class="ocr-status" hidden>
-        <span class="mini-spinner"></span>
-        <span id="ocr-status-text">AI 正在辨識作文影像中的文字，請稍候……</span>
-      </div>
-
-      <textarea id="essay" placeholder="請在此貼上或輸入國文或英文作文，或點擊上方「📷 拍照／上傳圖片辨識」（也可直接將照片拖曳至此或按 Ctrl+V 貼上截圖）……" spellcheck="false"></textarea>
-      
-      <div class="toolbar">
-        <span id="char-count" class="muted">0 字</span>
-        <div class="spacer"></div>
-        <button type="button" id="btn-sample" class="btn ghost">載入範例</button>
-        <button type="button" id="btn-clear" class="btn ghost">清除</button>
-        <button type="button" id="btn-check" class="btn primary">開始批改</button>
-      </div>
-      <p id="error" class="error" role="alert" hidden></p>
+      </aside>
     </section>
 
     <!-- 結果區 -->
@@ -84,27 +112,34 @@
         <button type="button" id="btn-accept-all" class="btn">全部採用</button>
         <button type="button" id="btn-download" class="btn">💾 另存作文檔</button>
         <button type="button" id="btn-print" class="btn">🖨️ 線上列印</button>
-        <button type="button" id="btn-copy" class="btn primary">複製修正後文章</button>
+        <button type="button" id="btn-copy" class="btn primary primary-cta">複製修正後文章</button>
       </div>
 
       <div class="result-grid">
-        <div class="card">
-          <div class="section-head">
-            <div style="display:flex;align-items:center;gap:.6rem;">
-              <h2 class="section-title">批改結果</h2>
-              <span id="model-badge" class="badge" style="background:#ede8df;color:#666;font-size:0.75rem;" hidden></span>
+        <div class="result-main-col">
+          <div class="card" id="section-annotated">
+            <div class="section-head">
+              <div class="title-with-badge">
+                <h2 class="section-title">批改結果</h2>
+                <span id="model-badge" class="badge model-badge" hidden></span>
+              </div>
+              <div class="filters" id="filters">
+                <label class="filter punctuation"><input type="checkbox" value="punctuation" checked /> <span id="label-filter-punc">標點符號</span> <b data-count="punctuation">0</b></label>
+                <label class="filter typo"><input type="checkbox" value="typo" checked /> <span id="label-filter-typo">錯別字</span> <b data-count="typo">0</b></label>
+                <label class="filter usage"><input type="checkbox" value="usage" checked /> <span id="label-filter-usage">用詞錯誤</span> <b data-count="usage">0</b></label>
+              </div>
             </div>
-            <div class="filters" id="filters">
-              <label class="filter punctuation"><input type="checkbox" value="punctuation" checked /> <span id="label-filter-punc">標點符號</span> <b data-count="punctuation">0</b></label>
-              <label class="filter typo"><input type="checkbox" value="typo" checked /> <span id="label-filter-typo">錯別字</span> <b data-count="typo">0</b></label>
-              <label class="filter usage"><input type="checkbox" value="usage" checked /> <span id="label-filter-usage">用詞錯誤</span> <b data-count="usage">0</b></label>
-            </div>
+            <div id="annotated" class="annotated" aria-live="polite"></div>
+            <p class="muted hint">點選標示處可查看建議；綠色為已採用的修正。</p>
           </div>
-          <div id="annotated" class="annotated" aria-live="polite"></div>
-          <p class="muted hint">點選標示處可查看建議；綠色為已採用的修正。</p>
+
+          <div class="card comment-card" id="section-comment">
+            <h2 class="section-title">👩‍🏫 老師評語</h2>
+            <p id="comment"></p>
+          </div>
         </div>
 
-        <aside class="card issues-card">
+        <aside class="card issues-card" id="section-issues">
           <h2 class="section-title">修正建議 <span id="issue-total" class="muted"></span></h2>
           <ol id="issue-list" class="issue-list"></ol>
           <div id="unlocated-wrap" hidden>
@@ -112,11 +147,6 @@
             <ul id="unlocated-list" class="issue-list"></ul>
           </div>
         </aside>
-      </div>
-
-      <div class="card comment-card">
-        <h2 class="section-title">👩‍🏫 老師評語</h2>
-        <p id="comment"></p>
       </div>
     </section>
 
@@ -126,75 +156,98 @@
     </div>
   </main>
 
+  <!-- 手機版固定底部操作列（≤ 640px 顯示，含 safe-area-inset-bottom） -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-bar" aria-label="手機快速導覽">
+    <div id="mobile-bar-input" class="mobile-bar-group">
+      <button type="button" id="btn-mobile-sample" class="btn ghost mobile-bar-btn">範例</button>
+      <button type="button" id="btn-mobile-check" class="btn primary primary-cta mobile-bar-cta">開始批改</button>
+    </div>
+    <div id="mobile-bar-result" class="mobile-bar-group" hidden>
+      <a href="#section-annotated" class="mobile-anchor">📄 原文</a>
+      <a href="#section-issues" class="mobile-anchor">📝 建議</a>
+      <a href="#section-comment" class="mobile-anchor">👩‍🏫 評語</a>
+      <button type="button" id="btn-mobile-copy" class="btn primary mobile-bar-copy">複製</button>
+    </div>
+  </nav>
+
   <div id="toast" class="toast" role="status" hidden></div>
 
   <!-- iOS / iPadOS Safari「加入主畫面」引導列（僅在非獨立 App 模式時顯示） -->
   <div id="ios-install-banner" class="ios-install-banner" hidden>
     <div class="ios-install-text">
-      <strong>📲 安裝成 iOS App：</strong>點選 Safari 工具列的「分享」圖示，再選「<strong>加入主畫面</strong>」即可全螢幕使用。
+      <strong>📲 安裝成 iOS App：</strong>點選 Safari「分享」→「<strong>加入主畫面</strong>」即可全螢幕使用。
     </div>
     <button type="button" id="btn-dismiss-ios-banner" class="ios-install-close" aria-label="關閉提示">✕</button>
   </div>
 
-  <!-- 另存檔案對話框 -->
-  <dialog id="download-dialog" class="dialog">
-    <div class="dialog-content">
+  <!-- 另存檔案對話框（max-height:90dvh、獨立捲動、X 48×48px、點背景可關） -->
+  <dialog id="download-dialog" class="dialog" closedby="any" aria-labelledby="download-dialog-title">
+    <div class="dialog-shell">
       <div class="dialog-header">
-        <h3 class="dialog-title">💾 另存作文檔案</h3>
+        <h3 id="download-dialog-title" class="dialog-title">💾 另存作文檔案</h3>
         <button type="button" id="btn-close-dialog" class="dialog-close" aria-label="關閉">✕</button>
       </div>
-      <p class="dialog-desc">請選擇您希望儲存的檔案格式：</p>
-      <div class="download-options">
-        <button type="button" id="btn-dl-word-report" class="download-option">
-          <span class="dl-icon">📘</span>
-          <div class="dl-info">
-            <strong>儲存 Word 完整批改報告（.doc）</strong>
-            <small>含原文、修正後作文、寬版建議對照表與老師評語框，排版工整漂亮。</small>
-          </div>
-        </button>
-        <button type="button" id="btn-dl-text" class="download-option">
-          <span class="dl-icon">📄</span>
-          <div class="dl-info">
-            <strong>僅儲存修正後作文（.txt）</strong>
-            <small>包含您已採用建議的作文純文字檔。</small>
-          </div>
-        </button>
-        <button type="button" id="btn-dl-report" class="download-option">
-          <span class="dl-icon">📋</span>
-          <div class="dl-info">
-            <strong>儲存完整批改報告（.txt）</strong>
-            <small>包含原文、修正後文章、所有標點／錯別字清單及老師評語。</small>
-          </div>
-        </button>
-        <button type="button" id="btn-dl-md" class="download-option">
-          <span class="dl-icon">📑</span>
-          <div class="dl-info">
-            <strong>儲存 Markdown 格式報告（.md）</strong>
-            <small>適合在 Notion、Obsidian 或各類筆記軟體中檢視與排版。</small>
-          </div>
-        </button>
+      <div class="dialog-body">
+        <p class="dialog-desc">請選擇您希望儲存的檔案格式：</p>
+        <div class="download-options">
+          <button type="button" id="btn-dl-word-report" class="download-option">
+            <span class="dl-icon" aria-hidden="true">📘</span>
+            <div class="dl-info">
+              <strong>儲存 Word 完整批改報告（.doc）</strong>
+              <small>含原文、修正後作文、寬版建議對照表與老師評語框，排版工整漂亮。</small>
+            </div>
+          </button>
+          <button type="button" id="btn-dl-text" class="download-option">
+            <span class="dl-icon" aria-hidden="true">📄</span>
+            <div class="dl-info">
+              <strong>僅儲存修正後作文（.txt）</strong>
+              <small>包含您已採用建議的作文純文字檔。</small>
+            </div>
+          </button>
+          <button type="button" id="btn-dl-report" class="download-option">
+            <span class="dl-icon" aria-hidden="true">📋</span>
+            <div class="dl-info">
+              <strong>儲存完整批改報告（.txt）</strong>
+              <small>包含原文、修正後文章、所有標點／錯別字清單及老師評語。</small>
+            </div>
+          </button>
+          <button type="button" id="btn-dl-md" class="download-option">
+            <span class="dl-icon" aria-hidden="true">📑</span>
+            <div class="dl-info">
+              <strong>儲存 Markdown 格式報告（.md）</strong>
+              <small>適合在 Notion、Obsidian 或各類筆記軟體中檢視與排版。</small>
+            </div>
+          </button>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" id="btn-cancel-download" class="btn ghost full-width primary-cta">關閉</button>
       </div>
     </div>
   </dialog>
 
-  <!-- API Key 設定對話框 -->
-  <dialog id="api-key-dialog" class="api-key-dialog">
-    <form method="dialog" id="api-key-form">
+  <!-- API Key 設定對話框（max-height:90dvh、獨立捲動、底部 sticky 52px、X 48×48px、點背景可關） -->
+  <dialog id="api-key-dialog" class="dialog api-key-dialog" closedby="any" aria-labelledby="api-key-dialog-title">
+    <form method="dialog" id="api-key-form" class="dialog-shell" novalidate>
       <div class="dialog-header">
-        <h3>⚙️ 設定 Google Gemini API Key</h3>
-        <button type="button" id="btn-close-api-dialog" class="btn-close" aria-label="關閉">✕</button>
+        <h3 id="api-key-dialog-title" class="dialog-title">⚙️ 設定 Gemini API Key</h3>
+        <button type="button" id="btn-close-api-dialog" class="dialog-close" aria-label="關閉">✕</button>
       </div>
-      <p class="dialog-desc">若使用 <strong>GitHub Pages</strong> 或其他純靜態空間託管，請在此設定您的 Gemini API Key，即可 24 小時隨時連線使用。金鑰僅儲存在您的裝置瀏覽器本機端，絕不外流。</p>
-      <div class="input-group">
-        <label for="input-api-key">Gemini API Key：</label>
-        <input type="password" id="input-api-key" placeholder="貼上您的 Gemini API Key..." autocomplete="off" />
+      <div class="dialog-body">
+        <p class="dialog-desc">若使用 <strong>GitHub Pages</strong> 或其他純靜態空間託管，請在此設定您的 Gemini API Key，即可 24 小時隨時連線使用。金鑰僅儲存在您的裝置瀏覽器本機端，絕不外流。</p>
+        <div class="input-group">
+          <label for="input-api-key">Gemini API Key：</label>
+          <input type="password" id="input-api-key" placeholder="貼上您的 Gemini API Key..." autocomplete="off" />
+          <p id="api-key-error" class="field-error" role="alert" hidden></p>
+        </div>
+        <p class="dialog-tip">
+          尚未申請？可前往
+          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-link">Google AI Studio 免費取得</a>
+        </p>
+        <button type="button" id="btn-clear-api-key" class="btn ghost danger full-width">清除已儲存的金鑰</button>
       </div>
-      <p class="dialog-tip">尚未申請？可前往 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a> 免費取得。</p>
-      <div class="dialog-actions">
-        <button type="button" id="btn-clear-api-key" class="btn ghost danger">清除金鑰</button>
-        <div class="spacer"></div>
-        <button type="button" id="btn-cancel-api-key" class="btn ghost">取消</button>
-        <button type="submit" id="btn-save-api-key" class="btn primary">儲存設定</button>
+      <div class="dialog-footer">
+        <button type="submit" id="btn-save-api-key" class="btn primary primary-cta full-width">儲存設定</button>
       </div>
     </form>
   </dialog>
