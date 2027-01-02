@@ -31,12 +31,6 @@
           </p>
         </div>
       </div>
-      <div class="header-actions">
-        <button type="button" id="btn-open-api-key" class="btn-api-key" title="設定 Google Gemini API Key">
-          <span aria-hidden="true">⚙️</span>
-          <span id="api-key-status-text">設定 API Key</span>
-        </button>
-      </div>
     </div>
   </header>
 
@@ -224,32 +218,6 @@
         <button type="button" id="btn-cancel-download" class="btn ghost full-width primary-cta">關閉</button>
       </div>
     </div>
-  </dialog>
-
-  <!-- API Key 設定對話框（max-height:90dvh、獨立捲動、底部 sticky 52px、X 48×48px、點背景可關） -->
-  <dialog id="api-key-dialog" class="dialog api-key-dialog" closedby="any" aria-labelledby="api-key-dialog-title">
-    <form method="dialog" id="api-key-form" class="dialog-shell" novalidate>
-      <div class="dialog-header">
-        <h3 id="api-key-dialog-title" class="dialog-title">⚙️ 設定 Gemini API Key</h3>
-        <button type="button" id="btn-close-api-dialog" class="dialog-close" aria-label="關閉">✕</button>
-      </div>
-      <div class="dialog-body">
-        <p class="dialog-desc">若使用 <strong>GitHub Pages</strong> 或其他純靜態空間託管，請在此設定您的 Gemini API Key，即可 24 小時隨時連線使用。金鑰僅儲存在您的裝置瀏覽器本機端，絕不外流。</p>
-        <div class="input-group">
-          <label for="input-api-key">Gemini API Key：</label>
-          <input type="password" id="input-api-key" placeholder="貼上您的 Gemini API Key..." autocomplete="off" />
-          <p id="api-key-error" class="field-error" role="alert" hidden></p>
-        </div>
-        <p class="dialog-tip">
-          尚未申請？可前往
-          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-link">Google AI Studio 免費取得</a>
-        </p>
-        <button type="button" id="btn-clear-api-key" class="btn ghost danger full-width">清除已儲存的金鑰</button>
-      </div>
-      <div class="dialog-footer">
-        <button type="submit" id="btn-save-api-key" class="btn primary primary-cta full-width">儲存設定</button>
-      </div>
-    </form>
   </dialog>
 </body>
 </html>

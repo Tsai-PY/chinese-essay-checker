@@ -1,4 +1,4 @@
-const CACHE_NAME = 'essay-checker-pwa-v3';
+const CACHE_NAME = 'essay-checker-pwa-v4';
 
 const APP_SHELL_ASSETS = [
   './',
